@@ -6,6 +6,7 @@
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "test": "node scripts/test-build.mjs",
+    "test:purchases": "node scripts/test-purchases.mjs",
     "cap:add:ios": "npx cap add ios",
     "cap:add:android": "npx cap add android",
     "cap:sync": "npx cap sync",
