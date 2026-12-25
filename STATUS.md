@@ -6,9 +6,9 @@ This file used to live on the `gh-pages` branch, which made it public at beckyth
 Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with full context".
 
 **Three pull requests, because each branch does a different job**
-1. `fix/audit-medium-findings` → `gh-pages`: the live website.
-2. `fix/audit-medium-findings-source` → `vicky-the-bat-final`: the same game file, plus a test. Merge it with the first one, or the next copy from the source undoes the site's fix.
-3. `fix/remove-broken-workflows` → `main`: this file, the README and the workflow removal.
+1. `fix/audit-medium-findings` (#7) → `gh-pages`: the live website.
+2. `fix/audit-medium-findings-source` (#8) → `vicky-the-bat-final`: the same game file, plus a test. Merge it with the first one, or the next copy from the source undoes the site's fix.
+3. `fix/remove-broken-workflows` (#9) → `main`: this file, the README and the workflow removal.
 
 **Purchases**
 - **A leftover purchase marker could spend 100 hearts at launch.** If hearts had already been added for a purchase, the game treated the marker as a new purchase and continued an old run, which costs 100 hearts. Now only newly added hearts continue a run, and the marker is always cleared.
@@ -25,7 +25,7 @@ Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with fu
 
 **Tested:** `npm run test:purchases` on `vicky-the-bat-final` runs the game in real headless Chrome with a pretend App Store and never opens Stripe. 7 of 7 pass. The old game file fails 5 of the 7, including 150 hearts dropping to 50. Not tested: real Apple or Stripe payments, or a phone.
 
-**For the owner:** a new iOS build is needed for the purchase fixes to reach the app. Confirm Enforce HTTPS in GitHub Pages settings. Paying on the web still isn't verified (accepted earlier); checking it would need a small server.
+**For the owner:** a new iOS build is needed for the purchase fixes to reach the app. Enforce HTTPS is already on (checked 25 Dec). Paying on the web still isn't verified (accepted earlier); checking it would need a small server.
 
 ## Security pass — 19 Dec 2026 (AEST)
 
