@@ -1,5 +1,12 @@
 # Becky the Bat — status
 
+> The current status file is `STATUS.md` on `main`. This copy is kept with the source and must not be published.
+
+## Purchase fixes — 25 Dec 2026 (in review on `fix/audit-medium-findings-source`)
+- `source/vicky.html` and `website/play.html` are the same file and match the `gh-pages` PR (`fix/audit-medium-findings`). Merge both, or the next copy from here undoes the site's fix.
+- **The iOS app needs a new build** to get this. The leftover-marker bug affects the app too.
+- Test: `npm run test:purchases` (real headless Chrome, pretend App Store, never opens Stripe). Full notes are on `main`.
+
 **Canonical source:** `vicky-the-bat-final` branch, `vicky-the-bat-mobile/source/vicky.html`
 **Live web deploy:** `gh-pages` → [beckythebat.com](https://beckythebat.com)
 **Native app:** synced from the same source into the Capacitor iOS project

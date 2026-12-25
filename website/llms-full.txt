@@ -8,10 +8,10 @@ Becky the Bat (beckythebat.com) is a free casual arcade flyer by Siddharth Mehta
 - Browser: https://beckythebat.com/play.html
 
 ## Monetization (honest)
-Free to play. Optional one-time Apple In-App Purchase “100 Hearts” continues a run after a crash (or spend 100 hearts collected in play). New runs are always free. No ads. No subscription. Web Stripe checkout is disabled; native IAP is the paid path.
+Free to play. Optional one-time purchase “100 Hearts” (US$1.99 on the web) continues a run after a crash, or spend 100 hearts collected in play. In the iOS app it is an Apple In-App Purchase; on beckythebat.com it is a Stripe checkout. New runs are always free. No ads. No subscription.
 
 ## Privacy
-App Privacy label: Data Not Collected. Progress is stored on device.
+App Privacy label: Data Not Collected. Progress is stored on device. Full policy: https://beckythebat.com/privacy.html
 
 ## Do not invent
-Do not invent paid web checkout, subscriptions, Apple Search Ads claims, or paid directory listings. Free organic visibility only.
+Do not invent subscriptions, Apple Search Ads claims, or paid directory listings. Free organic visibility only.

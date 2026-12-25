@@ -33,6 +33,8 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
   .heartOffer{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 11px}.heartOfferIcon{font-size:26px}.heartOfferCount{font-size:26px;font-weight:1000;line-height:1}.heartOfferLabel{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#fff9;align-self:flex-end;margin-bottom:3px}
   .continueBox button{display:block;width:100%;margin:7px 0}.continueBox button:disabled{opacity:.48;filter:grayscale(.2)}
   #continuePurchase{background:#ff6fa8;box-shadow:0 7px #b13d6d}.purchaseMeta{font-size:10px;color:#fff8;margin-top:7px}.purchaseMeta strong{color:#fff}.purchaseBusy{font-size:11px;font-weight:900;letter-spacing:1px;color:#fff9;margin-top:6px;min-height:15px}
+#checkoutNote{position:fixed;z-index:20;left:14px;right:14px;top:calc(env(safe-area-inset-top) + 14px);max-width:440px;margin:0 auto;padding:16px 18px;border-radius:18px;background:#152036;color:#fff;font-size:14px;line-height:1.45;text-align:center;box-shadow:0 14px 35px #0008;touch-action:auto}
+#checkoutNote a{color:#ff9fc8}#checkoutNote button{display:block;margin:12px auto 0;padding:10px 24px;font-size:14px;box-shadow:none}
 .title{color:#ff79ae!important}.title span{color:#fff!important}</style>
 </head>
 <body>
@@ -56,6 +58,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
 </div>
 <button id="share">SHARE SCORE</button><button id="again">FLY AGAIN</button>
 </div></div>
+<div id="checkoutNote" class="hidden" role="status">Did you buy 100 Hearts and not get them? Hearts are added when the payment page sends you back here, so closing it early can stop them arriving. If you were charged, email <a href="mailto:support@astryks.com?subject=100%20Hearts%20didn%27t%20arrive">support@astryks.com</a> with your Stripe receipt and we'll sort it out.<button id="checkoutNoteOk">OK</button></div>
 <script>
 (() => {
   'use strict';
@@ -96,6 +99,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
   const continueHeartsTextEl = document.getElementById('continueHeartsText');
   const purchaseMetaEl = document.getElementById('purchaseMeta');
   const purchaseBusyEl = document.getElementById('purchaseBusy');
+  const checkoutNoteEl = document.getElementById('checkoutNote');
 
   let W = innerWidth;
   let H = innerHeight;
@@ -426,6 +430,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     holding = false;
     intro.classList.add('hidden');
     gameover.classList.add('hidden');
+    checkoutNoteEl.classList.add('hidden');
     t = 0;
     distance = 0;
     cityIndex = 0;
@@ -6023,6 +6028,8 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
   const CHECKPOINT_KEY = 'beckyContinueCheckpointV1';
   const CREDITED_TX_KEY = 'beckyCreditedHeartTransactionsV1';
   const PENDING_TX_KEY = 'beckyPendingHeartTransactionV1';
+  const WEB_CHECKOUT_KEY = 'beckyWebCheckoutStartedV1';
+  const HEARTS_PRODUCT = 'com.beckybat.game.hearts100';
 
   function snapshotCheckpoint() {
     const checkpoint = {
@@ -6077,9 +6084,12 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     return String(tx?.productIdentifier || tx?.productId || '').trim();
   }
 
+  // Completed purchases only: the marker doesn't keep the payment's state, so
+  // saving one that is still waiting (Ask to Buy, bank approval) would credit
+  // it at the next launch whether or not it ever went through.
   function persistPendingTransaction(tx) {
     const id = transactionIdOf(tx);
-    if (!id) return;
+    if (!id || !isCompletedTransaction(tx)) return;
     try {
       localStorage.setItem(PENDING_TX_KEY, JSON.stringify({
         transactionId: id,
@@ -6113,7 +6123,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
           // the purchase completing and finishPaidContinue() ever running.
           const checkpoint = readCheckpoint();
           const credited = creditPurchaseOnce({transactionId: pending.transactionId, productIdentifier: pending.productIdentifier});
-          if (credited && checkpoint) resumeFromCrash('hearts', checkpoint, true);
+          if (credited === 'new' && checkpoint) resumeFromCrash('hearts', checkpoint, true);
         }
       }
     } catch (_) {}
@@ -6129,19 +6139,25 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     return true;
   }
 
+  // Returns 'new' when this call added the hearts, 'already' when an earlier
+  // one did, or '' when there is nothing to credit. Only 'new' may resume a
+  // run, because resuming spends 100 hearts.
   function creditPurchaseOnce(tx) {
     const txid = transactionIdOf(tx);
     // In a browser-only preview there is no native transaction object.
     // Real builds must receive a completed native transaction before crediting.
-    if (!txid || !isCompletedTransaction(tx)) return false;
-    if (productIdOf(tx) !== 'com.beckybat.game.hearts100') return false;
-    if (wasTransactionCredited(txid)) return true;
+    if (!txid || !isCompletedTransaction(tx)) return '';
+    if (productIdOf(tx) !== HEARTS_PRODUCT) return '';
+    if (wasTransactionCredited(txid)) {
+      clearPendingTransaction();
+      return 'already';
+    }
 
     bankedHearts += 100;
     rememberCreditedTransaction(txid);
     clearPendingTransaction();
     saveHeartBank();
-    return true;
+    return 'new';
   }
 
   async function resumeFromCrash(source, checkpointOverride=null, forceResume=false) {
@@ -6215,7 +6231,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     if (!checkpoint) snapshotCheckpoint();
     const credited = creditPurchaseOnce(tx);
     if (!credited) return false;
-    if (state === 'over') return await resumeFromCrash('hearts', checkpoint || readCheckpoint());
+    if (credited === 'new' && state === 'over') return await resumeFromCrash('hearts', checkpoint || readCheckpoint());
     continueHeartsEl.disabled = bankedHearts < 100;
     return true;
   }
@@ -6241,11 +6257,33 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     // never reprocess this URL.
     history.replaceState({}, '', location.pathname);
     if (!sessionId) return;
+    clearWebCheckout();
     const checkpoint = readCheckpoint();
-    const credited = creditPurchaseOnce({transactionId: sessionId, productIdentifier: 'com.beckybat.game.hearts100'});
-    if (!credited) return;
+    const credited = creditPurchaseOnce({transactionId: sessionId, productIdentifier: HEARTS_PRODUCT});
+    if (credited !== 'new') return;
     if (checkpoint) resumeFromCrash('hearts', checkpoint, true);
     else continueHeartsEl.disabled = bankedHearts < 100;
+  }
+
+  // Someone who closes Stripe's page before it sends them back gets no hearts,
+  // and this site has no server that could look the payment up. So remember
+  // that a checkout was opened and, next time, say how to get help. This never
+  // claims a payment was or wasn't made.
+  function rememberWebCheckout() {
+    try { localStorage.setItem(WEB_CHECKOUT_KEY, String(Date.now())); } catch (_) {}
+  }
+
+  function clearWebCheckout() {
+    try { localStorage.removeItem(WEB_CHECKOUT_KEY); } catch (_) {}
+    checkoutNoteEl.classList.add('hidden');
+  }
+
+  function showUnfinishedCheckout() {
+    let startedAt = 0;
+    try { startedAt = Number(localStorage.getItem(WEB_CHECKOUT_KEY)) || 0; } catch (_) {}
+    if (!startedAt) return;
+    if (Date.now() - startedAt > 30 * 24 * 60 * 60 * 1000) { clearWebCheckout(); return; }
+    checkoutNoteEl.classList.remove('hidden');
   }
 
   async function buy100Hearts() {
@@ -6270,6 +6308,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
       // in — the homepage embeds this game in an iframe for its "play in
       // browser" preview, and Stripe's checkout refuses to render inside
       // an iframe at all, so a plain location.href here silently fails there.
+      rememberWebCheckout();
       (window.top || window).location.href = STRIPE_PAYMENT_LINK;
       return;
     }
@@ -6299,7 +6338,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
       persistPendingTransaction(res);
       const ok = await finishPaidContinue(res);
       if (!ok) {
-        purchaseBusyEl.textContent = 'PAYMENT RECEIVED — VERIFYING…';
+        purchaseBusyEl.textContent = 'PAYMENT NOT CONFIRMED YET';
       } else {
         purchaseBusyEl.textContent = 'PURCHASE COMPLETE — KEEP FLYING!';
       }
@@ -6332,7 +6371,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
         const res = await NP.getPurchases({});
         const purchases = Array.isArray(res?.purchases) ? res.purchases : [];
         for (const tx of purchases) {
-          if (productIdOf(tx) === 'com.beckybat.game.hearts100' && isCompletedTransaction(tx)) {
+          if (productIdOf(tx) === HEARTS_PRODUCT && isCompletedTransaction(tx) && !wasTransactionCredited(transactionIdOf(tx))) {
             await finishPaidContinue(tx);
             break;
           }
@@ -6365,7 +6404,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
       // copy — web purchases go through Stripe, and refunds there have to
       // go through us directly rather than Apple, so link support here.
       continuePurchaseEl.textContent = 'BUY 100 HEARTS · US$1.99';
-      purchaseMetaEl.innerHTML = 'One-time purchase · <strong>Stripe securely handles payment</strong><br>Need help or a refund? <a href="mailto:support@astryks.com?subject=100%20Hearts%20refund%20request" style="color:#fff">support@astryks.com</a>';
+      purchaseMetaEl.innerHTML = 'One-time purchase · <strong>Stripe securely handles payment</strong><br>After paying, wait to be sent back here to get your hearts.<br>Need help or a refund? <a href="mailto:support@astryks.com?subject=100%20Hearts%20refund%20request" style="color:#fff">support@astryks.com</a>';
       return;
     }
     continuePurchaseEl.disabled = true;
@@ -6385,7 +6424,7 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
     e.preventDefault();
     // Exclude the whole continue panel and any open overlay, not just their buttons —
     // a mis-tap a few pixels off "BUY"/"USE" should never silently restart the run.
-    if (e.target && e.target.closest && e.target.closest('button, a, .continueBox, #getAppMenu, #shareMenu')) return;
+    if (e.target && e.target.closest && e.target.closest('button, a, .continueBox, #getAppMenu, #shareMenu, #checkoutNote')) return;
     if (state === 'menu' || state === 'over') resetGame();
     if (state === 'play') holding = true;
   }
@@ -6399,11 +6438,13 @@ button{border:0;border-radius:999px;padding:14px 34px;margin:5px;background:#ff6
   document.getElementById('again').onclick = resetGame;
   continueHeartsEl.onclick = async () => { await resumeFromCrash('hearts'); };
   continuePurchaseEl.onclick = buy100Hearts;
+  document.getElementById('checkoutNoteOk').onclick = clearWebCheckout;
   loadContinuePrice();
   wirePurchaseListener();
   recoverPendingTransaction();
   recoverNativeTransactions();
   handleStripeReturn();
+  showUnfinishedCheckout();
   function closeShareMenu() {
     const el = document.getElementById('shareMenu');
     if (el) el.remove();
