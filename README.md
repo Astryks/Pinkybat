@@ -4,38 +4,40 @@
 
 Becky the Bat is a free offline game where you fly Becky across a world of famous cities, dodge obstacles, collect hearts, and see how far you can go. Built for quick fun without always-online requirements.
 
-> Play: [https://beckythebat.com](https://beckythebat.com) · Repo codename: Pinkybat
+> Play in the browser: [beckythebat.com](https://beckythebat.com) · iPhone and iPad: [App Store](https://apps.apple.com/us/app/becky-the-bat/id6803877783) · Repo codename: Pinkybat
 
 ---
 
-## Game overview
+## Where things are
 
-Pinky Bat / Becky the Bat is an offline-first arcade flyer for iOS, Android, and the web. Fly a cute pink-winged bat through increasingly difficult obstacles across beaches, New York City, desert scenery and more.
+| Branch | What it holds |
+| --- | --- |
+| `vicky-the-bat-final` | The game's source (`vicky-the-bat-mobile/source/vicky.html`), the iOS app project and the website source (`website/`) |
+| `gh-pages` | The live website, [beckythebat.com](https://beckythebat.com). Everything on it is public |
+| `main` | This README, [`STATUS.md`](STATUS.md) and `docs/`. The code in `www/` is an early prototype that isn't published |
+
+Change the game on `vicky-the-bat-final`, then copy the same file to `play.html` on `gh-pages`.
 
 ## Gameplay
 
-- Touch/hold to apply repeated jerky upward impulses.
-- Release to fall.
-- Avoid obstacles and maximise distance in metres.
-- Difficulty increases as distance grows.
-- Unlock bat styles and save best scores locally.
-- Designed to work offline after installation.
+- Touch and hold to fly up, let go to fall.
+- Dodge obstacles across famous cities and collect hearts. It gets harder the further you go.
+- 100 hearts continue a run after a crash. Hearts are collected in play or bought once: Apple In-App Purchase in the app, Stripe on the website.
+- The best score and hearts are saved on the device. There are no accounts.
+- The iOS app plays offline. There is no Android app.
 
-## Development
+## Build and test
 
-This project uses Capacitor with a lightweight HTML/CSS/JavaScript game client.
+On `vicky-the-bat-final`:
 
 ```bash
+cd vicky-the-bat-mobile
 npm install
-npm test
 npm run build:web
-npx cap add android
-npx cap add ios
-npx cap sync
+npm test
+npm run test:purchases   # needs Google Chrome
+npm run cap:sync
+npm run cap:open:ios
 ```
 
-Android builds require Android Studio/JDK and iOS builds require macOS/Xcode.
-
-## Store preparation
-
-See `BUILD_NOTES.md` and the files under `store-listing/` for release notes, listing copy, and privacy notes.
+Sign and archive the iOS app in Xcode. App Store text is in [`docs/ASO_METADATA.md`](docs/ASO_METADATA.md).

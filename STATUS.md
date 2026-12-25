@@ -2,6 +2,31 @@
 
 This file used to live on the `gh-pages` branch, which made it public at beckythebat.com/STATUS.md. It now lives on `main` (not published). Everything below the 19 Dec entry is the old gh-pages STATUS.md, unchanged.
 
+## Audit fixes — 25 Dec 2026 (in review, not live until merged)
+Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with full context".
+
+**Three pull requests, because each branch does a different job**
+1. `fix/audit-medium-findings` (#7) → `gh-pages`: the live website.
+2. `fix/audit-medium-findings-source` (#8) → `vicky-the-bat-final`: the same game file, plus a test. Merge it with the first one, or the next copy from the source undoes the site's fix.
+3. `fix/remove-broken-workflows` (#9) → `main`: this file, the README and the workflow removal.
+
+**Purchases**
+- **A leftover purchase marker could spend 100 hearts at launch.** If hearts had already been added for a purchase, the game treated the marker as a new purchase and continued an old run, which costs 100 hearts. Now only newly added hearts continue a run, and the marker is always cleared.
+- **Unfinished App Store payments** (Ask to Buy, bank approval) were saved as if paid, so they could be credited at the next launch. Only completed ones are saved now. When a waiting payment completes, Apple's update adds the hearts.
+- **Web buyers who close Stripe's page early** get no hearts, because the site has no server to look the payment up. The game now says before checkout to wait for the return. It also remembers that a checkout was opened and, on the next visit, shows how to email support with the receipt. It never says a payment was or wasn't made. The note goes away when dismissed, after a successful return, or after 30 days.
+- `privacy.html` lists that new saved item. `support.html` explains it.
+
+**Docs and repo**
+- `llms-full.txt` said web checkout was disabled. It isn't.
+- README described the old prototype, an Android version that doesn't exist, and files that aren't there. Rewritten.
+- Removed `android.yml` and `ios.yml` from `main`. They built the old prototype and failed. The real iOS app is built in Xcode from `vicky-the-bat-final`.
+
+**Pinch zoom stays off in the game, on purpose.** Players hold the screen to fly, so a second finger would zoom mid-run with no easy way back. Every other page can be zoomed.
+
+**Tested:** `npm run test:purchases` on `vicky-the-bat-final` runs the game in real headless Chrome with a pretend App Store and never opens Stripe. 7 of 7 pass. The old game file fails 5 of the 7, including 150 hearts dropping to 50. Not tested: real Apple or Stripe payments, or a phone.
+
+**For the owner:** a new iOS build is needed for the purchase fixes to reach the app. Enforce HTTPS is already on (checked 25 Dec). Paying on the web still isn't verified (accepted earlier); checking it would need a small server.
+
 ## Security pass — 19 Dec 2026 (AEST)
 
 **How the site is published:** GitHub Pages serves the `gh-pages` branch (hand-maintained; canonical game source is `vicky-the-bat-final` → `vicky-the-bat-mobile/source/vicky.html`, website files in `website/`). `main` (`www/`) is the older Capacitor project and is not published.
