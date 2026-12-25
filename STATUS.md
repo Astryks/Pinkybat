@@ -2,7 +2,7 @@
 
 This file used to live on the `gh-pages` branch, which made it public at beckythebat.com/STATUS.md. It now lives on `main` (not published). Everything below the 19 Dec entry is the old gh-pages STATUS.md, unchanged.
 
-## Audit fixes — 25 Dec 2026 (in review, not live until merged)
+## Audit fixes — 25 Dec 2026 (PRs #7, #8 and #9 merged; website live, iPhone app needs a new build)
 Asked: "Fix the medium ones", then "fix it all, update STATUS.md and git with full context".
 
 **Three pull requests, because each branch does a different job**
